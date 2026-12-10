@@ -1,32 +1,99 @@
 {
-  "hook": "Venus Spins Stranger Than Any Planet",
+  "hook": "A Radio Station That Only Buzzes For Decades",
   "script": [
-    "[expr:0.5] Venus spins stranger than any planet.",
-    "[expr:0.5] Its rotation challenges our everyday intuition.",
-    "[expr:0.5] A single spin takes astonishingly long.",
-    "[expr:0.3] Venus circles the Sun through space.",
-    "[expr:0.3] Its year lasts about 225 Earth days.",
-    "[expr:0.3] But one rotation takes 243 days.",
-    "[expr:0.3] That's longer than its entire year.",
-    "[expr:0.3] And it turns in reverse direction.",
-    "[expr:0.3] Most planets rotate roughly the same way.",
-    "[expr:0.3] Venus seems to have chosen otherwise.",
-    "[expr:0.5] Scientists call this motion retrograde rotation.",
-    "[expr:0.5] Imagine watching sunrise move across Venus.",
-    "[expr:0.5] The Sun would appear in west.",
-    "[expr:0.5] Then it would slowly cross the sky.",
-    "[expr:0.5] Why does this neighboring world behave differently?",
-    "[expr:0.5] Its thick atmosphere adds another complication.",
-    "[expr:0.5] Powerful winds race around the planet.",
-    "[expr:0.5] They circle Venus faster than its surface.",
-    "[expr:0.25] Yet the surface turns extremely slowly.",
-    "[expr:0.25] The reason remains an active scientific question.",
-    "[expr:0.25] A giant ancient impact once seemed plausible.",
-    "[expr:0.25] But evidence doesn't settle that explanation.",
-    "[expr:0.25] Tidal forces may also have mattered.",
-    "[expr:0.25] Venus keeps its full history hidden.",
-    "[expr:0.45] Its strange spin reshapes every sunrise.",
-    "[expr:0.45] Even nearby worlds can defy expectations.",
-    "[expr:0.45] And our solar system remains surprising."
+    {
+      "text": "A radio station on 4625 kilohertz has buzzed nonstop since the Cold War.",
+      "exaggeration": 0.5,
+      "scene": {
+        "asset": "../assets/200px-Buzzer_hdsdr.jpg"
+      }
+    },
+    {
+      "text": "Known as UVB-76 or The Buzzer, it repeats a metallic tone about twenty-five times a minute.",
+      "exaggeration": 0.35,
+      "scene": {
+        "kicker": "THE SIGNAL",
+        "title": "UVB-76",
+        "subtitle": "Nicknamed The Buzzer on 4625 kHz"
+      }
+    },
+    {
+      "text": "No ads, no music, no show—just static, solar fading, and a relentless pulse.",
+      "exaggeration": 0.4,
+      "scene": {
+        "asset": "../assets/Frequencysounds_of_UVB-76.png"
+      }
+    },
+    {
+      "text": "During the Cold War, high-frequency radio bounced off the ionosphere across thousands of miles.",
+      "exaggeration": 0.3,
+      "scene": {
+        "asset": "../assets/antena.jpg"
+      }
+    },
+    {
+      "text": "A steady tone kept a channel occupied and proved the signal path still worked.",
+      "exaggeration": 0.25,
+      "scene": {
+        "kicker": "RADIO OPS",
+        "title": "MARKER TONE",
+        "subtitle": "Holds the circuit and verifies propagation"
+      }
+    },
+    {
+      "text": "Then the buzzing stops, and a muffled Russian voice reads names, numbers, and code words.",
+      "exaggeration": 0.55,
+      "scene": {
+        "asset": "../assets/Russian-Message-Types-300x152.webp"
+      }
+    },
+    {
+      "text": "Listeners logged spikes around major crises like 2014 and 2022, though routine drills also raise traffic.",
+      "exaggeration": 0.35,
+      "scene": {
+        "kicker": "ACTIVITY SPIKES",
+        "title": "2014 & 2022",
+        "subtitle": "Correlated with tension, but drills happen too"
+      }
+    },
+    {
+      "text": "Direction-finding led explorers to an abandoned military site near Povarovo in western Russia.",
+      "exaggeration": 0.4,
+      "scene": {
+        "asset": "../assets/UVB-76-old-site-in-Povarovo-Moscow-District-Photo.webp"
+      }
+    },
+    {
+      "text": "Old logbooks and transmitters proved military roots, yet the signal moved and changed call signs.",
+      "exaggeration": 0.35,
+      "scene": {
+        "kicker": "CALL SIGN SHIFTS",
+        "title": "UVB-76 -> ZhUOZ",
+        "subtitle": "Transmitters move while the frequency stays"
+      }
+    },
+    {
+      "text": "Online lore links it to the Soviet Dead Hand system, but nuclear command uses hardened, encrypted links.",
+      "exaggeration": 0.45,
+      "scene": {
+        "asset": "../assets/Inside_a_nuclear_bunker_(48749967708).jpg"
+      }
+    },
+    {
+      "text": "A backup military relay and institutional inertia fit far better than a doomsday switch.",
+      "exaggeration": 0.3,
+      "scene": {
+        "kicker": "MOST LIKELY ROLE",
+        "title": "RELAY CHANNEL",
+        "subtitle": "Legacy military circuits outlast expectations"
+      }
+    },
+    {
+      "text": "Today anyone with a web receiver can tune in, while the buzz keeps rolling.",
+      "exaggeration": 0.4,
+      "scene": {
+        "asset": "../assets/200px-Websdr_buzzer.jpg"
+      }
+    }
   ]
 }
