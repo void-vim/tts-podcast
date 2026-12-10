@@ -1,58 +1,50 @@
 # tts-podcast
 
-Generate a two-person podcast dialogue script using local TTS.
+Generate single-voice documentary narration audio using local TTS.
 
 ## Setup
 
 ```bash
 nix develop
+
 ```
 
 ## Usage
 
 ```bash
-# Generate .wav audio from input/batch.json
-python tts_podcast.py
+# Generate .wav audio from input/script.json
+python main.py
 
-# With reference voices
-python tts_podcast.py --ref-a input/ref-lex.wav --ref-b input/ref-sarah.wav
+# With a reference voice
+python main.py --ref input/ref-lex.wav
+
 ```
 
 ## Script format
 
-File: `input/batch.json` — a JSON array of items:
+File: `input/script.json` — a single JSON object:
 
 ```json
-[
-  {
-    "hook": "Sleep is a scam",
-    "script": [
-      "HOOK: Sleep is a scam",
-      "HOST: Today we are discussing sleep. Most of you do it wrong.",
-      "GUEST: Wait, what's wrong with sleep? It's basic biology.",
-      "HOST: You lie down in a bed. You close your eyes.",
-      "GUEST: That's literally the point of resting."
-    ]
-  }
-]
+{
+  "hook": "Why store gift cards lose value slowly",
+  "script": [
+    "[expr:0.25] Unused retail gift cards lose purchasing power over time.",
+    "[expr:0.3] Inflation steadily erodes the real value of stored money.",
+    "[expr:0.25] Spend gift cards quickly instead of holding them."
+  ]
+}
+
 ```
 
-- The `HOOK:` line is optional and is used as the output filename.
-- Only `HOST:` and `GUEST:` lines are spoken.
-- Optional `[expr:0.8]` prefix on a line sets that line's exaggeration.
-- Blank lines and unparsed lines are ignored.
+* `hook` is used as the output filename.
+* Optional `[expr:0.3]` prefix sets that line's exaggeration (defaults to `--exaggeration`, `0.25`).
+* `NARRATOR:` prefixes and blank lines are handled automatically.
 
 ## Output
 
-- Audio: `output/<name>.wav` (the only artifact produced)
+* Audio: `output/<name>.wav`
 
 ## Input assets
 
-- `input/batch.json` — scripts
-- `input/ref-*.wav` — optional voice-cloning reference clips
-
-## TODO
-- make a short script
-- research footage and fact
-- tts
-- assemble
+* `input/script.json` — script
+* `input/ref-*.wav` — optional voice-cloning reference clip
