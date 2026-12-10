@@ -11,39 +11,48 @@ nix develop
 ## Usage
 
 ```bash
-# Generate video with random background from input/
+# Generate .wav audio from input/batch.json
 python tts_podcast.py
 
 # With reference voices
-python tts_podcast.py --ref-a host.wav --ref-b guest.wav
+python tts_podcast.py --ref-a input/ref-lex.wav --ref-b input/ref-sarah.wav
 ```
 
 ## Script format
 
-File: `input/script.txt`
+File: `input/batch.json` — a JSON array of items:
 
+```json
+[
+  {
+    "hook": "Sleep is a scam",
+    "script": [
+      "HOOK: Sleep is a scam",
+      "HOST: Today we are discussing sleep. Most of you do it wrong.",
+      "GUEST: Wait, what's wrong with sleep? It's basic biology.",
+      "HOST: You lie down in a bed. You close your eyes.",
+      "GUEST: That's literally the point of resting."
+    ]
+  }
+]
 ```
-HOOK: Sleep is a scam
 
-HOST: Today we are discussing sleep. Most of you do it wrong.
-GUEST: Wait, what's wrong with sleep? It's basic biology.
-HOST: You lie down in a bed. You close your eyes.
-GUEST: That's literally the point of resting.
-```
-
-- The `HOOK:` line is optional and is used as the video headline and output filename.
+- The `HOOK:` line is optional and is used as the output filename.
 - Only `HOST:` and `GUEST:` lines are spoken.
+- Optional `[expr:0.8]` prefix on a line sets that line's exaggeration.
 - Blank lines and unparsed lines are ignored.
 
 ## Output
 
-- Audio: `output/<name>.mp3`
-- Video: `output/<name>.mp4`
-- If no `HOOK:` is provided, the default name is `podcast`.
+- Audio: `output/<name>.wav` (the only artifact produced)
 
 ## Input assets
 
-Place background videos in `input/`. Example files:
+- `input/batch.json` — scripts
+- `input/ref-*.wav` — optional voice-cloning reference clips
 
-- `input/minecraft.mp4`
-- `input/subwaysurf.mp4`
+## TODO
+- make a short script
+- research footage and fact
+- tts
+- assemble

@@ -6,7 +6,5 @@ voices-v1.0.bin
 .venv/
 __pycache__/
 
-# Input assets (not tracked in git)
-input/*.mp4
-input/script.txt
+# Output artifacts
 output/

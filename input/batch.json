@@ -8,55 +8,5 @@
 "HOST: [expr:0.6] Think of leaving an ice cream cone in the sun. The cone stays, but the scoop shrinks.",
 "HOST: [expr:0.7] Spend gift cards quickly rather than holding them like long term savings."
 ]
-},
-{
-"hook": "Why subscription free trials demand credit cards",
-"script": [
-"GUEST: [expr:0.3] Why do free software trials require payment details upfront before you even test the product?",
-"HOST: [expr:0.7] Companies rely on consumer inertia and friction to convert free users into paying subscribers.",
-"HOST: [expr:0.6] People forget to cancel, and canceling requires extra effort compared to doing nothing at all.",
-"HOST: [expr:0.6] It is like a gym leaving the front door unlocked but locking the exit door tightly.",
-"HOST: [expr:0.7] Set a calendar reminder immediately after signing up for any free trial."
-]
-},
-{
-"hook": "Why cheap products often cost more money",
-"script": [
-"GUEST: [expr:0.4] How does buying budget products end up costing significantly more money over several years?",
-"HOST: [expr:0.7] Low quality items wear out quickly, forcing you to replace them repeatedly over short periods.",
-"HOST: [expr:0.6] Economists call this the Boots Theory. High quality gear costs more upfront but lasts exponentially longer.",
-"HOST: [expr:0.6] Imagine buying five cheap umbrellas a year versus buying one sturdy umbrella for a decade.",
-"HOST: [expr:0.7] Calculate the cost per use before choosing the absolute cheapest option available."
-]
-},
-{
-"hook": "Why late credit card payments hurt scores",
-"script": [
-"GUEST: [expr:0.4] Why does missing a single credit card payment deadline drop credit scores so drastically?",
-"HOST: [expr:0.7] Payment history makes up thirty five percent of your total credit score algorithm rating.",
-"HOST: [expr:0.6] Lenders view late payments as immediate risk signals, suggesting potential financial distress ahead.",
-"HOST: [expr:0.6] It is like breaking a promise to a friend. Trust takes years to build but seconds to break.",
-"HOST: [expr:0.7] Turn on automatic minimum payments so you never miss a due date."
-]
-},
-{
-"hook": "Why sale discounts trick your brain money",
-"script": [
-"GUEST: [expr:0.3] Why do fifty percent off clearance tags convince people to buy things they never needed?",
-"HOST: [expr:0.7] Retailers use price anchoring to make the discounted price look like an immediate financial gain.",
-"HOST: [expr:0.6] Your brain focuses on saving fifty dollars rather than spending fifty dollars of actual hard cash.",
-"HOST: [expr:0.6] You are not saving money on a sale unless you planned to buy that item anyway.",
-"HOST: [expr:0.7] Focus on total money leaving your account rather than theoretical percentage savings."
-]
-},
-{
-"hook": "Why high interest debt destroys your savings",
-"script": [
-"GUEST: [expr:0.4] Why should you pay off high interest credit cards before investing in stock markets?",
-"HOST: [expr:0.7] High credit card interest rates outpace average stock market investment returns by a wide margin.",
-"HOST: [expr:0.6] Paying off a twenty percent card equals a guaranteed twenty percent return on your money.",
-"HOST: [expr:0.6] It is like filling a bucket with water while a massive hole leaks out the bottom.",
-"HOST: [expr:0.7] Clear your high interest debts completely before putting funds into investment accounts."
-]
 }
 ]
