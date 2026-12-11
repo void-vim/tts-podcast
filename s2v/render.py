@@ -1,10 +1,3 @@
-#!/usr/bin/env python3
-"""Render stage: manifest.json -> per-scene clips -> picture.mp4 -> documentary.mp4.
-
-Not a CLI. `python -m s2v` calls run() at the end of narration, and
-`python -m s2v render <manifest>` calls it to re-render without the TTS model.
-"""
-
 import json
 import shutil
 import subprocess
@@ -15,16 +8,60 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 WIDTH = 1080
 HEIGHT = 1920
 FPS = 30
+TRANSITION_SEC = 0.35
 
 
 def _ffmpeg(cmd):
-    print("[FFMPEG]", " ".join(str(x) for x in cmd))
+    print("[INFO] FFMPEG:", " ".join(str(x) for x in cmd))
     subprocess.run(cmd, check=True)
+
+
+def _image_vf(duration, scene_index):
+    frames = max(1, int(round(duration * FPS)))
+    mode = scene_index % 4
+
+    # Superscale before zoompan to prevent sub-pixel jitter on slow pans.
+    base = (
+        f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+        f"crop={WIDTH}:{HEIGHT},"
+        f"scale=4320:-1,"
+    )
+
+    if mode == 0:
+        # Smooth zoom in toward center
+        zp = (
+            f"zoompan=z='1+0.12*(on/{frames})':d=1:"
+            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
+        )
+    elif mode == 1:
+        # Smooth zoom out from 1.12x to 1.0x
+        zp = (
+            f"zoompan=z='1.12-0.12*(on/{frames})':d=1:"
+            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
+        )
+    elif mode == 2:
+        # Slight zoom + slow pan left-to-right
+        zp = (
+            f"zoompan=z='1.10':d=1:"
+            f"x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)':"
+            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
+        )
+    else:
+        # Slight zoom + slow pan right-to-left
+        zp = (
+            f"zoompan=z='1.10':d=1:"
+            f"x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':"
+            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
+        )
+
+    return f"{base}{zp},trim=duration={duration},setpts=PTS-STARTPTS"
 
 
 def render_fallback(output, duration):
     """Render a simple dark fallback when a B-roll asset is missing."""
-    print("[WARNING] Using fallback visual.")
+    print("[WARN] Using fallback visual.")
 
     _ffmpeg([
         "ffmpeg", "-y",
@@ -40,23 +77,21 @@ def render_fallback(output, duration):
     ])
 
 
-def render_broll(asset, output, duration):
+def render_broll(asset, output, duration, scene_index=0):
     """Render one image or video as a vertical B-roll scene."""
-
     if not asset:
-        print("[WARNING] Scene has no asset.")
+        print("[WARN] Scene has no asset.")
         render_fallback(output, duration)
         return
 
     asset = Path(asset)
 
     if not asset.is_file():
-        print(f"[WARNING] B-roll asset missing: {asset}")
+        print(f"[WARN] B-roll asset missing: {asset}")
         render_fallback(output, duration)
         return
 
     is_image = asset.suffix.lower() in IMAGE_EXTS
-
     cmd = ["ffmpeg", "-y"]
 
     if is_image:
@@ -65,24 +100,12 @@ def render_broll(asset, output, duration):
             "-framerate", str(FPS),
             "-i", str(asset),
         ]
-
-        vf = (
-            f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-            f"crop={WIDTH}:{HEIGHT},"
-            f"zoompan=z='min(zoom+0.0008,1.12)':d=1:"
-            f"x='iw/2-(iw/zoom/2)':"
-            f"y='ih/2-(ih/zoom/2)':"
-            f"s={WIDTH}x{HEIGHT}:fps={FPS},"
-            f"trim=duration={duration},"
-            "setpts=PTS-STARTPTS"
-        )
-
+        vf = _image_vf(duration, scene_index)
     else:
         cmd += [
             "-stream_loop", "-1",
             "-i", str(asset),
         ]
-
         vf = (
             f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
             f"crop={WIDTH}:{HEIGHT},"
@@ -106,15 +129,51 @@ def render_broll(asset, output, duration):
     _ffmpeg(cmd)
 
 
+def _concat_with_xfade(clips, durations, output, transition_sec=TRANSITION_SEC):
+    """Join clips with smooth crossfades while preserving timeline offsets."""
+    if len(clips) == 1:
+        shutil.copy2(clips[0], output)
+        return
+
+    cmd = ["ffmpeg", "-y"]
+    for clip in clips:
+        cmd += ["-i", str(clip)]
+
+    filter_parts = []
+    prev_label = "[0:v]"
+    offset = durations[0] - transition_sec
+
+    for i in range(1, len(clips)):
+        out_label = f"[v{i}]" if i < len(clips) - 1 else "[vout]"
+        filter_parts.append(
+            f"{prev_label}[{i}:v]"
+            f"xfade=transition=fade:duration={transition_sec:.3f}:offset={offset:.3f}"
+            f"{out_label}"
+        )
+        prev_label = out_label
+        offset += durations[i] - transition_sec
+
+    cmd += [
+        "-filter_complex", ";".join(filter_parts),
+        "-map", "[vout]",
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "19",
+        "-pix_fmt", "yuv420p",
+        "-r", str(FPS),
+        "-an",
+        str(output),
+    ]
+    _ffmpeg(cmd)
+
+
 def run(manifest_path, output=None):
     """Render every scene from a manifest and mux the narration.
 
     Returns the path to the final video.
     """
     manifest_path = Path(manifest_path).resolve()
-    manifest = json.loads(
-        manifest_path.read_text(encoding="utf-8")
-    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     gap = float(manifest.get("gap", 0.35))
     scenes = manifest["scenes"]
@@ -124,91 +183,55 @@ def run(manifest_path, output=None):
     render_dir.mkdir(parents=True, exist_ok=True)
 
     if not shutil.which("ffmpeg"):
-        raise SystemExit("FFmpeg is not installed or not on PATH.")
+        raise SystemExit("[ERROR] FFmpeg is not installed or not on PATH.")
 
-    # Drop clips from an earlier, longer run so nothing stale is concatenated.
     for stale in render_dir.glob("*.mp4"):
         stale.unlink()
 
     rendered = []
+    durations = []
 
     for i, item in enumerate(scenes):
         duration = float(item["audio_duration"])
-
-        # Keep the visual running during narration gaps.
         if i < len(scenes) - 1:
             duration += gap
+
+        # Pad clip length by transition overlap so xfade does not shorten total video.
+        clip_duration = duration + (TRANSITION_SEC if i < len(scenes) - 1 else 0.0)
 
         scene = item.get("scene") or {}
         asset = scene.get("asset")
 
-        # Resolve relative paths against the manifest directory.
         if asset and not Path(asset).is_absolute():
             asset = project_dir / asset
 
         output_scene = render_dir / f"{i + 1:03d}.mp4"
 
-        print(
-            f"\n[SCENE {i + 1}/{len(scenes)}] "
-            f"{asset or 'Missing asset'} ({duration:.2f}s)"
-        )
+        print(f"[INFO] [SCENE {i + 1}/{len(scenes)}] {asset or 'Missing asset'} ({clip_duration:.2f}s)")
 
-        render_broll(asset, output_scene, duration)
+        render_broll(asset, output_scene, clip_duration, scene_index=i)
         rendered.append(output_scene)
+        durations.append(clip_duration)
 
     if not rendered:
-        raise SystemExit("No scenes found in manifest.")
-
-    concat_file = render_dir / "concat.txt"
-
-    def escape_concat_path(path):
-        return str(path).replace("'", "'\\''")
-
-    concat_file.write_text(
-        "".join(
-            f"file '{escape_concat_path(path)}'\n"
-            for path in rendered
-        ),
-        encoding="utf-8",
-    )
+        raise SystemExit("[ERROR] No scenes found in manifest.")
 
     silent_video = project_dir / "picture.mp4"
-
-    _ffmpeg([
-        "ffmpeg", "-y",
-        "-f", "concat",
-        "-safe", "0",
-        "-i", str(concat_file),
-        "-c:v", "libx264",
-        "-preset", "veryfast",
-        "-crf", "19",
-        "-pix_fmt", "yuv420p",
-        "-r", str(FPS),
-        "-an",
-        str(silent_video),
-    ])
+    _concat_with_xfade(rendered, durations, silent_video, transition_sec=TRANSITION_SEC)
 
     narration = Path(manifest["narration"])
-
     if not narration.is_absolute():
         narration = (project_dir / narration).resolve()
 
-    # Manifests record absolute audio paths, so a moved/renamed project leaves
-    # them stale. Fall back to the copy beside the manifest.
     if not narration.is_file():
         candidate = project_dir / "narration.wav"
         if candidate.is_file():
-            print(f"[WARNING] Stale narration path {narration}, using {candidate}")
+            print(f"[WARN] Stale narration path {narration}, using {candidate}")
             narration = candidate
         else:
             raise SystemExit(f"[ERROR] Narration audio not found: {narration}")
 
-    output = (
-        Path(output).resolve()
-        if output
-        else project_dir / "documentary.mp4"
-    )
-
+    output = Path(output).resolve() if output else project_dir / "documentary.mp4"
     output.parent.mkdir(parents=True, exist_ok=True)
 
     _ffmpeg([
@@ -225,8 +248,5 @@ def run(manifest_path, output=None):
         str(output),
     ])
 
-    print(f"\n[DONE] Video: {output}")
+    print(f"[INFO] Done video: {output}")
     return output
-
-
-
