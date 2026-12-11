@@ -5,7 +5,7 @@
 # deps (torch, etc.) as wheels. espeak-ng + zlib come from nix for
 # runtime library resolution.
 pkgs.mkShell {
-  name = "tts-story-podcast-chatterbox";
+  name = "s2v";
   buildInputs = [
     pkgs.uv
     pkgs.python312

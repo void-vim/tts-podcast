@@ -9,3 +9,6 @@ __pycache__/
 # Output artifacts
 output/
 assets/
+
+# Editable install metadata
+s2v.egg-info/

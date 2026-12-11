@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Render B-roll documentary scenes from a TTS manifest."""
+"""Render stage: manifest.json -> per-scene clips -> picture.mp4 -> documentary.mp4.
 
-import argparse
+Not a CLI. `python -m s2v` calls run() at the end of narration, and
+`python -m s2v render <manifest>` calls it to re-render without the TTS model.
+"""
+
 import json
 import shutil
 import subprocess
@@ -14,7 +17,7 @@ HEIGHT = 1920
 FPS = 30
 
 
-def run(cmd):
+def _ffmpeg(cmd):
     print("[FFMPEG]", " ".join(str(x) for x in cmd))
     subprocess.run(cmd, check=True)
 
@@ -23,7 +26,7 @@ def render_fallback(output, duration):
     """Render a simple dark fallback when a B-roll asset is missing."""
     print("[WARNING] Using fallback visual.")
 
-    run([
+    _ffmpeg([
         "ffmpeg", "-y",
         "-f", "lavfi",
         "-i", f"color=c=0x101827:s={WIDTH}x{HEIGHT}:r={FPS}:d={duration}",
@@ -100,16 +103,15 @@ def render_broll(asset, output, duration):
         str(output),
     ]
 
-    run(cmd)
+    _ffmpeg(cmd)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--manifest", required=True)
-    parser.add_argument("--output", default=None)
-    args = parser.parse_args()
+def run(manifest_path, output=None):
+    """Render every scene from a manifest and mux the narration.
 
-    manifest_path = Path(args.manifest).resolve()
+    Returns the path to the final video.
+    """
+    manifest_path = Path(manifest_path).resolve()
     manifest = json.loads(
         manifest_path.read_text(encoding="utf-8")
     )
@@ -123,6 +125,10 @@ def main():
 
     if not shutil.which("ffmpeg"):
         raise SystemExit("FFmpeg is not installed or not on PATH.")
+
+    # Drop clips from an earlier, longer run so nothing stale is concatenated.
+    for stale in render_dir.glob("*.mp4"):
+        stale.unlink()
 
     rendered = []
 
@@ -168,7 +174,7 @@ def main():
 
     silent_video = project_dir / "picture.mp4"
 
-    run([
+    _ffmpeg([
         "ffmpeg", "-y",
         "-f", "concat",
         "-safe", "0",
@@ -187,15 +193,25 @@ def main():
     if not narration.is_absolute():
         narration = (project_dir / narration).resolve()
 
+    # Manifests record absolute audio paths, so a moved/renamed project leaves
+    # them stale. Fall back to the copy beside the manifest.
+    if not narration.is_file():
+        candidate = project_dir / "narration.wav"
+        if candidate.is_file():
+            print(f"[WARNING] Stale narration path {narration}, using {candidate}")
+            narration = candidate
+        else:
+            raise SystemExit(f"[ERROR] Narration audio not found: {narration}")
+
     output = (
-        Path(args.output).resolve()
-        if args.output
+        Path(output).resolve()
+        if output
         else project_dir / "documentary.mp4"
     )
 
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    run([
+    _ffmpeg([
         "ffmpeg", "-y",
         "-i", str(silent_video),
         "-i", str(narration),
@@ -210,7 +226,7 @@ def main():
     ])
 
     print(f"\n[DONE] Video: {output}")
+    return output
 
 
-if __name__ == "__main__":
-    main()
+
