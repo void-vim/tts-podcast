@@ -1,3 +1,10 @@
+#!/usr/bin/env python3
+"""Render stage: manifest.json -> per-scene clips -> picture.mp4 -> documentary.mp4.
+
+Not a CLI. `python -m s2v` calls run() at the end of narration, and
+`python -m s2v render <manifest>` calls it to re-render without the TTS model.
+"""
+
 import json
 import shutil
 import subprocess
@@ -16,47 +23,55 @@ def _ffmpeg(cmd):
     subprocess.run(cmd, check=True)
 
 
-def _image_vf(duration, scene_index):
+def _image_filter_complex(duration, scene_index):
+    """Fit full image inside 9:16 over a blurred background with subtle motion."""
     frames = max(1, int(round(duration * FPS)))
-    mode = scene_index % 4
-
-    # Superscale before zoompan to prevent sub-pixel jitter on slow pans.
-    base = (
-        f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-        f"crop={WIDTH}:{HEIGHT},"
-        f"scale=4320:-1,"
-    )
+    mode = scene_index % 2
 
     if mode == 0:
-        # Smooth zoom in toward center
-        zp = (
-            f"zoompan=z='1+0.12*(on/{frames})':d=1:"
-            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
-        )
-    elif mode == 1:
-        # Smooth zoom out from 1.12x to 1.0x
-        zp = (
-            f"zoompan=z='1.12-0.12*(on/{frames})':d=1:"
-            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
-        )
-    elif mode == 2:
-        # Slight zoom + slow pan left-to-right
-        zp = (
-            f"zoompan=z='1.10':d=1:"
-            f"x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)':"
-            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
-        )
+        z_expr = f"1+0.08*(on/{frames})"
     else:
-        # Slight zoom + slow pan right-to-left
-        zp = (
-            f"zoompan=z='1.10':d=1:"
-            f"x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':"
-            f"s={WIDTH}x{HEIGHT}:fps={FPS}"
-        )
+        z_expr = f"1.08-0.08*(on/{frames})"
 
-    return f"{base}{zp},trim=duration={duration},setpts=PTS-STARTPTS"
+    return (
+        f"[0:v]split=2[bg_src][fg_src];"
+        f"[bg_src]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+        f"crop={WIDTH}:{HEIGHT},"
+        f"boxblur=25:5,"
+        f"eq=brightness=-0.12,"
+        f"fps={FPS},"
+        f"trim=duration={duration},"
+        f"setpts=PTS-STARTPTS[bg];"
+        f"[fg_src]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease,"
+        f"pad={WIDTH}:{HEIGHT}:(ow-iw)/2:(oh-ih)/2:color=black@0,"
+        f"format=rgba,"
+        f"scale=2160:-1,"
+        f"zoompan=z='{z_expr}':d=1:"
+        f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+        f"s={WIDTH}x{HEIGHT}:fps={FPS},"
+        f"trim=duration={duration},"
+        f"setpts=PTS-STARTPTS[fg];"
+        f"[bg][fg]overlay=(W-w)/2:(H-h)/2:format=auto[vout]"
+    )
+
+
+def _video_filter_complex(duration):
+    """Fit full video inside 9:16 over a blurred background without cropping."""
+    return (
+        f"[0:v]split=2[bg_src][fg_src];"
+        f"[bg_src]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
+        f"crop={WIDTH}:{HEIGHT},"
+        f"boxblur=25:5,"
+        f"eq=brightness=-0.12,"
+        f"fps={FPS},"
+        f"trim=duration={duration},"
+        f"setpts=PTS-STARTPTS[bg];"
+        f"[fg_src]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease,"
+        f"fps={FPS},"
+        f"trim=duration={duration},"
+        f"setpts=PTS-STARTPTS[fg];"
+        f"[bg][fg]overlay=(W-w)/2:(H-h)/2[vout]"
+    )
 
 
 def render_fallback(output, duration):
@@ -78,7 +93,7 @@ def render_fallback(output, duration):
 
 
 def render_broll(asset, output, duration, scene_index=0):
-    """Render one image or video as a vertical B-roll scene."""
+    """Render one image or video fitted inside a 9:16 frame without cropping."""
     if not asset:
         print("[WARN] Scene has no asset.")
         render_fallback(output, duration)
@@ -100,22 +115,17 @@ def render_broll(asset, output, duration, scene_index=0):
             "-framerate", str(FPS),
             "-i", str(asset),
         ]
-        vf = _image_vf(duration, scene_index)
+        fc = _image_filter_complex(duration, scene_index)
     else:
         cmd += [
             "-stream_loop", "-1",
             "-i", str(asset),
         ]
-        vf = (
-            f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-            f"crop={WIDTH}:{HEIGHT},"
-            f"fps={FPS},"
-            f"trim=duration={duration},"
-            "setpts=PTS-STARTPTS"
-        )
+        fc = _video_filter_complex(duration)
 
     cmd += [
-        "-vf", vf,
+        "-filter_complex", fc,
+        "-map", "[vout]",
         "-t", str(duration),
         "-an",
         "-c:v", "libx264",
@@ -196,7 +206,6 @@ def run(manifest_path, output=None):
         if i < len(scenes) - 1:
             duration += gap
 
-        # Pad clip length by transition overlap so xfade does not shorten total video.
         clip_duration = duration + (TRANSITION_SEC if i < len(scenes) - 1 else 0.0)
 
         scene = item.get("scene") or {}
