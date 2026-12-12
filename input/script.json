@@ -1,214 +1,32 @@
 {
-"hook": "Decompiling your toaster with AI isn't hacking",
+"hook": "People pay extra for worse airline seats",
 "ref": "./ref-cono.wav",
 "script": [
-{
-"text": "People are using AI to decompile toasters.",
-"exaggeration": 0.58,
-"tags": ["ai", "hacking", "absurd"],
-"scene": {
-"asset": "../assets/gif/cat-ai.gif"
-}
-},
-{
-"text": "They're calling this brave digital rebellion now.",
-"exaggeration": 0.52,
-"tags": ["hype", "sarcasm", "yeah-right"],
-"scene": {
-"asset": "../assets/gif/ishowspeed-ishowspeed-yeah-right.gif"
-}
-},
-{
-"text": "Meanwhile, they can't even open a PDF.",
-"exaggeration": 0.62,
-"tags": ["reality-check", "clueless", "computer"],
-"scene": {
-"asset": "../assets/video/drake-computer-ahh.mp4"
-}
-},
-{
-"text": "The pitch sounds so noble on paper.",
-"exaggeration": 0.35,
-"tags": ["pretentious", "hype", "reading"],
-"scene": {
-"asset": "../assets/video/chef-reading-letter.mp4"
-}
-},
-{
-"text": "Reclaim your devices from corporate overloads today.",
-"exaggeration": 0.4,
-"tags": ["manifesto", "tech", "explaining"],
-"scene": {
-"asset": "../assets/video/fast-guy-explaining.mp4"
-}
-},
-{
-"text": "Sounds inspiring until you see the prompt.",
-"exaggeration": 0.32,
-"tags": ["irony", "confused", "skeptical"],
-"scene": {
-"asset": "../assets/gif/confused.gif"
-}
-},
-{
-"text": "Please make my smart bulb stop judging.",
-"exaggeration": 0.44,
-"tags": ["smart-home", "ridiculous", "thinking"],
-"scene": {
-"asset": "../assets/gif/pensa-memes.gif"
-}
-},
-{
-"text": "Everyone suddenly thinks they're a reverse engineer.",
-"exaggeration": 0.38,
-"tags": ["delusion", "typing", "coder"],
-"scene": {
-"asset": "../assets/video/keyboard-tryping.mp4"
-}
-},
-{
-"text": "They didn't read a single line before.",
-"exaggeration": 0.42,
-"tags": ["hypocrisy", "staring", "deadpan"],
-"scene": {
-"asset": "../assets/video/Guy Staring.mp4"
-}
-},
-{
-"text": "Now they're lecturing strangers in comment threads.",
-"exaggeration": 0.34,
-"tags": ["internet", "wall", "pointless"],
-"scene": {
-"asset": "../assets/gif/speak-to-a-wall.gif"
-}
-},
-{
-"text": "Half these builds brick the whole appliance.",
-"exaggeration": 0.6,
-"tags": ["fail", "brick", "broken"],
-"scene": {
-"asset": "../assets/gif/brick.gif"
-}
-},
-{
-"text": "Your coffee maker now plays sad jazz.",
-"exaggeration": 0.68,
-"tags": ["absurd", "sad", "regret"],
-"scene": {
-"asset": "../assets/video/Homelander Staring And Being Sad.mp4"
-}
-},
-{
-"text": "That wasn't in the GitHub readme file.",
-"exaggeration": 0.72,
-"tags": ["shock", "bug", "unsee"],
-"scene": {
-"asset": "../assets/gif/cant-unsee-how-to-unsee.gif"
-}
-},
-{
-"text": "Then they panic and blame the model.",
-"exaggeration": 0.58,
-"tags": ["stress", "panic", "blame"],
-"scene": {
-"asset": "../assets/video/homelander-stress.mp4"
-}
-},
-{
-"text": "It's almost like code has actual consequences.",
-"exaggeration": 0.66,
-"tags": ["facepalm", "obvious", "fail"],
-"scene": {
-"asset": "../assets/video/anime-facepalm.mp4"
-}
-},
-{
-"text": "Nobody checked the voltage rating first either.",
-"exaggeration": 0.74,
-"tags": ["explosion", "boom", "reckless"],
-"scene": {
-"asset": "../assets/video/boom.mp4"
-}
-},
-{
-"text": "Smoke isn't a feature in the spec.",
-"exaggeration": 0.62,
-"tags": ["sarcasm", "mocking", "fail"],
-"scene": {
-"asset": "../assets/jpg/mocking-spongebob.jpg"
-}
-},
-{
-"text": "Why are we arguing with a kettle.",
-"exaggeration": 0.7,
-"tags": ["unhinged", "screaming", "chaos"],
-"scene": {
-"asset": "../assets/video/odysseus-tied-and-screaming.mp4"
-}
-},
-{
-"text": "Next week they'll decompile their wired headphones.",
-"exaggeration": 0.4,
-"tags": ["trend", "retro", "wondering"],
-"scene": {
-"asset": "../assets/gif/panda-wondering.gif"
-}
-},
-{
-"text": "Or buy a hand crank radio instead.",
-"exaggeration": 0.48,
-"tags": ["gadgets", "waiting", "bored"],
-"scene": {
-"asset": "../assets/video/mrbean-waiting.mp4"
-}
-},
-{
-"text": "Anything to avoid touching a real manual.",
-"exaggeration": 0.38,
-"tags": ["stubborn", "stupid", "avoidance"],
-"scene": {
-"asset": "../assets/video/patrick-stupid.mp4"
-}
-},
-{
-"text": "They're nostalgia-posting 2014 while breaking 2026 gear.",
-"exaggeration": 0.52,
-"tags": ["nostalgia", "reverse", "irony"],
-"scene": {
-"asset": "../assets/gif/reverse-card.gif"
-}
-},
-{
-"text": "Call it innovation if it helps cope.",
-"exaggeration": 0.55,
-"tags": ["cope", "acting", "sarcasm"],
-"scene": {
-"asset": "../assets/video/gus-i-was-acting.mp4"
-}
-},
-{
-"text": "We don't need more clever side quests.",
-"exaggeration": 0.6,
-"tags": ["exhausted", "overit", "sad"],
-"scene": {
-"asset": "../assets/video/mr-bean-sad.mp4"
-}
-},
-{
-"text": "We just need toast that stays warm.",
-"exaggeration": 0.52,
-"tags": ["simple", "peaceful", "relief"],
-"scene": {
-"asset": "../assets/video/kai-cenat-peaceful.mp4"
-}
-},
-{
-"text": "Honestly, the toaster won this round too.",
-"exaggeration": 0.64,
-"tags": ["punchline", "laugh", "defeat"],
-"scene": {
-"asset": "../assets/gif/cat-laugh-hard.gif"
-}
-}
+"[0.56] Airlines invented a seat that barely reclines.",
+"[0.60] Somehow it costs more than basic economy.",
+"[0.54] Nothing says luxury like knees in chin.",
+"[0.34] They call it a fresh cabin experience.",
+"[0.38] Marketing claims passengers love fewer moving parts.",
+"[0.32] Apparently reclining was just too stressful before.",
+"[0.42] Now you pay for the privilege of stiffness.",
+"[0.36] Corporate decks frame cramped legs as minimalism.",
+"[0.40] Meanwhile legroom keeps shrinking every single year.",
+"[0.35] A tiny pillow counts as five-star hospitality.",
+"[0.62] Someone paid extra to stare at plastic.",
+"[0.68] The person behind still kicks your spine.",
+"[0.58] Turbulence hits and your posture stays locked.",
+"[0.72] Why pay more to feel less comfortable.",
+"[0.64] They removed the recline and kept fees.",
+"[0.70] That isn't innovation, that's just budget math.",
+"[0.60] Even the tray table feels like punishment.",
+"[0.66] Flight attendants smile through pure spreadsheet absurdity.",
+"[0.44] Travelers still brag about getting a deal.",
+"[0.50] Saving twenty bucks while losing all feeling.",
+"[0.38] Next they'll charge per breath of air.",
+"[0.48] Standing up is probably next year's upgrade.",
+"[0.42] We keep buying the slide deck pitch.",
+"[0.52] Nobody learns until the leg cramps start.",
+"[0.58] Enjoy your upright six-hour modern miracle.",
+"[0.62] At least the Wi-Fi barely loads anyway."
 ]
 }

@@ -12,8 +12,6 @@ from chatterbox.tts import ChatterboxTTS
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_DIR = PROJECT_ROOT / "input"
 OUTPUT_DIR = PROJECT_ROOT / "output"
-ASSETS_DIR = PROJECT_ROOT / "assets"
-MEME_MAP_PATH = ASSETS_DIR / "meme.json"
 
 DEVICE = "cpu"
 EXAGGERATION = 0.5
@@ -43,81 +41,6 @@ def sanitize_filename(text):
     return re.sub(r"[^A-Za-z0-9_-]", "", text) or "documentary"
 
 
-def tokenize(text):
-    return set(re.findall(r"[a-z0-9']+", text.lower()))
-
-
-def load_meme_map():
-    if not MEME_MAP_PATH.is_file():
-        log("WARN", f"Meme map not found: {MEME_MAP_PATH}")
-        return {"default": None, "entries": []}
-
-    try:
-        raw = json.loads(MEME_MAP_PATH.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        log("WARN", f"Invalid meme map JSON: {exc}")
-        return {"default": None, "entries": []}
-
-    entries = []
-    for entry in raw.get("entries", []):
-        if not isinstance(entry, dict) or not entry.get("file"):
-            continue
-        keywords = {str(k).strip().lower() for k in entry.get("keywords", []) if str(k).strip()}
-        entries.append({"file": str(entry["file"]).strip(), "keywords": keywords})
-
-    default_file = raw.get("default")
-    return {
-        "default": str(default_file).strip() if default_file else None,
-        "entries": entries,
-    }
-
-
-def _resolve_asset_file(rel_or_abs):
-    if not rel_or_abs:
-        return None
-    p = Path(rel_or_abs)
-    if p.is_absolute() and p.is_file():
-        return str(p.resolve())
-    for base in (ASSETS_DIR, PROJECT_ROOT):
-        candidate = (base / p).resolve()
-        if candidate.is_file():
-            return str(candidate)
-    return None
-
-
-def pick_meme_asset(text, tags, explicit_hint, meme_map):
-    # Direct local file path override if explicitly passed and exists
-    direct = _resolve_asset_file(explicit_hint)
-    if direct:
-        return direct
-
-    words = tokenize(text)
-    for t in tags:
-        words.update(tokenize(str(t)))
-    if explicit_hint and not explicit_hint.startswith(("http://", "https://")):
-        words.update(tokenize(explicit_hint))
-
-    best_path = None
-    best_score = 0
-
-    for entry in meme_map["entries"]:
-        score = len(words.intersection(entry["keywords"]))
-        if score > best_score:
-            resolved = _resolve_asset_file(entry["file"])
-            if resolved:
-                best_score = score
-                best_path = resolved
-
-    if best_path:
-        return best_path
-
-    fallback = _resolve_asset_file(meme_map.get("default"))
-    if fallback:
-        return fallback
-
-    return ""
-
-
 def find_script():
     scripts = sorted(INPUT_DIR.glob("*.json"))
 
@@ -136,19 +59,26 @@ def find_script():
 def normalize_script_item(item):
     if isinstance(item, str):
         match = re.match(
-            r"^\[expr:([0-9]*\.?[0-9]+)\]\s*(.*)$",
+            r"^\[([0-9]*\.?[0-9]+)\]\s*(.*)$",
             item.strip()
         )
-
         if match:
             return (
                 match.group(2).strip(),
                 max(0.0, min(1.0, float(match.group(1)))),
-                {"type": "meme", "asset": ""},
-                [],
             )
 
-        return item.strip(), EXAGGERATION, {"type": "meme", "asset": ""}, []
+        match = re.match(
+            r"^\[expr:([0-9]*\.?[0-9]+)\]\s*(.*)$",
+            item.strip()
+        )
+        if match:
+            return (
+                match.group(2).strip(),
+                max(0.0, min(1.0, float(match.group(1)))),
+            )
+
+        return item.strip(), EXAGGERATION
 
     if not isinstance(item, dict):
         raise ValueError("Each script item must be a string or an object")
@@ -156,38 +86,18 @@ def normalize_script_item(item):
     raw_text = str(item.get("text", "")).strip()
     exaggeration = item.get("exaggeration", EXAGGERATION)
 
-    match = re.match(r"^\[expr:([0-9]*\.?[0-9]+)\]\s*(.*)$", raw_text)
+    match = re.match(r"^\[([0-9]*\.?[0-9]+)\]\s*(.*)$", raw_text)
     if match:
         if "exaggeration" not in item:
             exaggeration = float(match.group(1))
         raw_text = match.group(2).strip()
 
     exaggeration = max(0.0, min(1.0, float(exaggeration)))
-
-    raw_tags = item.get("tags") or []
-    if isinstance(raw_tags, str):
-        tags = [raw_tags]
-    elif isinstance(raw_tags, list):
-        tags = raw_tags
-    else:
-        tags = []
-
-    raw_scene = item.get("scene")
-    if isinstance(raw_scene, str):
-        hint = raw_scene.strip()
-    elif isinstance(raw_scene, dict):
-        hint = str(raw_scene.get("asset") or raw_scene.get("meme") or "").strip()
-    elif raw_scene is None:
-        hint = str(item.get("meme") or "").strip()
-    else:
-        raise ValueError("'scene' must be an object, string, or null")
-
-    return raw_text, exaggeration, {"type": "meme", "asset": hint}, tags
+    return raw_text, exaggeration
 
 
 def run():
     input_path = find_script()
-    meme_map = load_meme_map()
 
     log("INFO", f"Script: {input_path.name}")
 
@@ -267,10 +177,7 @@ def run():
     ]
 
     for index, item in enumerate(valid_items, start=1):
-        text, line_exaggeration, scene, tags = normalize_script_item(item)
-        resolved_asset = pick_meme_asset(text, tags, scene.get("asset", ""), meme_map)
-        scene["asset"] = resolved_asset
-        log("INFO", f"Segment {index} meme: {resolved_asset or 'none'}")
+        text, line_exaggeration = normalize_script_item(item)
 
         log("INFO", f"Generating segment {index}: {text[:72]}")
 
@@ -304,7 +211,6 @@ def run():
             "audio": str(wav_path.resolve()),
             "audio_duration": duration,
             "exaggeration": line_exaggeration,
-            "scene": scene
         })
 
         audio_parts.append(wav.detach().cpu())
