@@ -31,8 +31,8 @@ Generate exactly ONE mocking script.
 * Generate 24–30 narration lines.
 * `script` MUST be a flat array of strings formatted strictly as `"[exaggeration] Spoken text here."`.
 * The bracketed prefix MUST be a numeric `exaggeration` float between `0.00` and `1.00` (e.g., `[0.58]`), separated from the spoken text by a single space.
-* The spoken text portion after `[0.XX] ` MUST contain 6 or 7 spoken words.
-* Never exceed 7 spoken words in any line.
+* Keep each line concise—around 6–7 words as a target pacing guide so lines aren't too long, not a rigid rule requiring every line to end on word 6 or 7 or be padded into a fragment.
+* Avoid run-on or bloated lines; split longer thoughts cleanly across consecutive lines when needed.
 * Do NOT put any other `[...]` tags inside the spoken text, as the TTS engine parses the leading `[0.XX]` prefix and reads the remaining text literally.
 * Avoid exclamation marks to prevent TTS audio clipping.
 
@@ -74,7 +74,7 @@ Use the leading `[0.XX]` exaggeration value (`0.00`–`1.00`) on each line to co
 * Use natural contractions such as `it's`, `didn't`, `wasn't`, `they're`, and `don't`.
 * Use ellipses or em-dashes sparingly for comedic timing.
 * Ensure every line sounds natural when spoken independently.
-* Avoid awkward sentence fragments created solely to satisfy word counts.
+* Avoid awkward sentence fragments created solely to hit a word count.
 
 ## 7. Strict Output Format
 
@@ -87,8 +87,8 @@ Use this exact structure:
   "hook": "A six or seven word hook",
   "ref": "./ref-cono.wav",
   "script": [
-    "[0.58] Six or seven spoken words here.",
-    "[0.40] Another six or seven words here."
+    "[0.58] Concise spoken line here.",
+    "[0.40] Next short spoken line here."
   ]
 }
 
@@ -101,7 +101,7 @@ Before returning the JSON, verify:
 * Exactly one valid JSON object parseable by `json.loads()` with no trailing commas.
 * `hook` contains 6 or 7 words.
 * `script` is an array of 24–30 strings (no nested objects, `tags`, or `scene` fields).
-* Every string in `script` starts with `[0.XX] ` (`0.00`–`1.00`) followed by 6 or 7 spoken words.
+* Every string in `script` starts with `[0.XX] ` (`0.00`–`1.00`) followed by concise spoken text around 6–7 words without bloated or awkward fragments.
 * No extra `[...]` tags or exclamation marks appear in the spoken text.
 * Factual details about the event or trend being mocked are accurate.
 * The final output contains no extra commentary or text outside the JSON object.

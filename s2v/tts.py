@@ -1,26 +1,16 @@
 import gc
 import json
 import re
+import shutil
+import time
 from pathlib import Path
 
+import perth
 import torch
 import torchaudio
-import perth
 from chatterbox.tts import ChatterboxTTS
 
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-INPUT_DIR = PROJECT_ROOT / "input"
-OUTPUT_DIR = PROJECT_ROOT / "output"
-
-DEVICE = "cpu"
-EXAGGERATION = 0.5
-TEMPERATURE = 0.8
-GAP = 0.35
-
-WIDTH = 1080
-HEIGHT = 1920
-FPS = 30
+from . import config
 
 
 class _NoWatermarker:
@@ -38,11 +28,11 @@ def log(level, message):
 
 def sanitize_filename(text):
     text = text.strip().replace(" ", "-")
-    return re.sub(r"[^A-Za-z0-9_-]", "", text) or "documentary"
+    return re.sub(r"[^A-Za-z0-9_-]", "", text) or "video"
 
 
 def find_script():
-    scripts = sorted(INPUT_DIR.glob("*.json"))
+    scripts = sorted(config.INPUT_DIR.glob("*.json"))
 
     if not scripts:
         raise SystemExit("[ERROR] No script JSON found in input/")
@@ -78,13 +68,13 @@ def normalize_script_item(item):
                 max(0.0, min(1.0, float(match.group(1)))),
             )
 
-        return item.strip(), EXAGGERATION
+        return item.strip(), config.EXAGGERATION
 
     if not isinstance(item, dict):
         raise ValueError("Each script item must be a string or an object")
 
     raw_text = str(item.get("text", "")).strip()
-    exaggeration = item.get("exaggeration", EXAGGERATION)
+    exaggeration = item.get("exaggeration", config.EXAGGERATION)
 
     match = re.match(r"^\[([0-9]*\.?[0-9]+)\]\s*(.*)$", raw_text)
     if match:
@@ -96,10 +86,15 @@ def normalize_script_item(item):
     return raw_text, exaggeration
 
 
-def run():
+def run(debug=None):
+    if debug is None:
+        debug = config.DEBUG
+
     input_path = find_script()
 
     log("INFO", f"Script: {input_path.name}")
+    if debug:
+        log("DEBUG", "Debug mode enabled")
 
     try:
         data = json.loads(input_path.read_text(encoding="utf-8"))
@@ -138,26 +133,31 @@ def run():
             log("WARN", f"Background file not found: {bg_path}")
             bg = None
 
-    hook = data.get("hook", "documentary")
+    hook = data.get("hook", "video")
     project = sanitize_filename(hook)
 
-    project_dir = OUTPUT_DIR / project
+    project_dir = config.OUTPUT_DIR / project
     segment_dir = project_dir / "segments"
     segment_dir.mkdir(parents=True, exist_ok=True)
 
-    log("INFO", f"Loading Chatterbox on device={DEVICE}")
+    if config.DEVICE == "cpu":
+        # Halve default CPU threads before model load to reduce sustained thermal spikes.
+        threads = max(1, torch.get_num_threads() // 2)
+        torch.set_num_threads(threads)
+        log("INFO", f"CPU threads set to {threads}")
 
-    model = ChatterboxTTS.from_pretrained(device=DEVICE)
+    log("INFO", f"Loading Chatterbox on device={config.DEVICE}")
+
+    model = ChatterboxTTS.from_pretrained(device=config.DEVICE)
     sample_rate = model.sr
 
     manifest = {
         "hook": hook,
         "format": data.get("format", "vertical"),
-        "width": WIDTH,
-        "height": HEIGHT,
-        "fps": FPS,
+        "width": config.WIDTH,
+        "height": config.HEIGHT,
+        "fps": config.FPS,
         "sample_rate": sample_rate,
-        "gap": GAP,
         "input_file": str(input_path),
         "ref": ref,
         "bg": bg,
@@ -185,7 +185,7 @@ def run():
             text,
             audio_prompt_path=ref,
             exaggeration=line_exaggeration,
-            temperature=TEMPERATURE,
+            temperature=config.TEMPERATURE,
         )
 
         if wav.ndim == 1:
@@ -216,13 +216,9 @@ def run():
         audio_parts.append(wav.detach().cpu())
         total_audio_duration += duration
 
-        if index < len(valid_items) and GAP > 0:
-            silence = torch.zeros(
-                (wav.shape[0], int(sample_rate * GAP))
-            )
-
-            audio_parts.append(silence)
-            total_audio_duration += GAP
+        if config.DELAY > 0 and index < len(valid_items):
+            log("DEBUG", f"Sleeping {config.DELAY}s before next segment")
+            time.sleep(config.DELAY)
 
     if not manifest["scenes"]:
         raise SystemExit("[ERROR] No valid narration segments found")
@@ -257,4 +253,11 @@ def run():
     del model
     gc.collect()
 
-    return manifest_path
+    return manifest_path, project
+
+
+def cleanup_project(project_dir):
+    project_dir = Path(project_dir).resolve()
+    if project_dir.exists():
+        shutil.rmtree(project_dir)
+        log("INFO", f"Removed {project_dir}")
