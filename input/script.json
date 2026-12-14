@@ -1,10 +1,19 @@
 {
-"hook": "People pay extra for worse airline seats",
-"ref": "./ref-cono.wav",
-"script": [
-"[0.56] Airlines invented a seat that barely reclines.",
-"[0.60] Somehow it costs more than basic economy.",
-"[0.54] Nothing says luxury like knees in chin.",
-"[0.34] They call it a fresh cabin experience."
-]
+  "hook": "why do Europeans think this is horrific?",
+  "ref": "./ref-petter.wav",
+  "broll": "../assets/petah-why-do-europeans-think-this-is-horrific-v0-clplyu0oe64i1.webp",
+  "broll_duration": 5.0,
+  "script": [
+    "[0.56] Why do Europeans think this is horrific?",
+    "[0.56] Well Americans treat an elderly worker getting",
+    "[0.40] a charity windfall as a feel-good story.",
+    "[0.60] Europeans see a 79-year-old still working",
+    "[0.45] to support her autistic son as failure.",
+    "[0.54] They expect public pensions and disability support",
+    "[0.40] to cover basic survival first.",
+    "[0.34] Relying on viral fundraising or tips means",
+    "[0.38] the social safety net already failed.",
+    "[0.38] The horror is not the kindness,",
+    "[0.35] it is needing charity just to survive."
+  ]
 }

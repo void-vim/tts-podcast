@@ -5,9 +5,12 @@ import subprocess
 from pathlib import Path
 
 import torchaudio
+from PIL import Image, ImageSequence
 
 from . import config
 from .tts import cleanup_project
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
 def log(level, message):
@@ -52,6 +55,45 @@ def _resolve_bg(bg, project_dir):
                 return candidate
 
     return None
+
+
+def _resolve_broll(broll, project_dir):
+    if not broll:
+        log("INFO", "No B-roll set (no broll argument and no \"broll\" key in manifest).")
+        return None
+
+    input_dir = _input_dir(project_dir)
+    path = Path(broll)
+    candidates = (
+        [path]
+        if path.is_absolute()
+        else [(project_dir / path).resolve(), (input_dir / path).resolve(), path.resolve()]
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+
+    log("WARN", "B-roll image not found. Tried: " + ", ".join(str(c) for c in candidates))
+    return None
+
+
+def _broll_input_args(path, project_dir):
+    suffix = path.suffix.lower()
+    if suffix == ".webp":
+        # FFmpeg cannot decode animated WebP, so convert it to APNG first.
+        with Image.open(path) as img:
+            if getattr(img, "is_animated", False):
+                frames, durations = [], []
+                for frame in ImageSequence.Iterator(img):
+                    frames.append(frame.convert("RGBA"))
+                    durations.append(frame.info.get("duration") or 100)
+                path = project_dir / "broll_anim.png"
+                frames[0].save(path, format="PNG", save_all=True,
+                               append_images=frames[1:], duration=durations, loop=0)
+                return ["-f", "apng", "-ignore_loop", "0", "-i", str(path)]
+    if suffix == ".gif":
+        return ["-ignore_loop", "0", "-i", str(path)]
+    return ["-loop", "1", "-framerate", str(config.FPS), "-i", str(path)]
 
 
 def _resolve_bgm(bgm, project_dir):
@@ -137,7 +179,7 @@ def _mux_audio_and_video(silent_video, narration, output, bgm_path=None):
     _ffmpeg(cmd)
 
 
-def _read_hook(project_dir, manifest_path=None):
+def _read_manifest(project_dir, manifest_path=None):
     candidates = []
     if manifest_path and manifest_path.is_file():
         candidates.append(manifest_path)
@@ -147,14 +189,31 @@ def _read_hook(project_dir, manifest_path=None):
         if path.is_file():
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
-                if isinstance(data, dict) and data.get("hook"):
-                    return sanitize_filename(str(data["hook"]))
+                if isinstance(data, dict):
+                    return data
             except json.JSONDecodeError as exc:
                 log("WARN", f"Invalid manifest JSON at {path}: {exc}")
+    return {}
+
+
+def _read_hook(project_dir, manifest_path=None, manifest_data=None):
+    data = manifest_data if manifest_data is not None else _read_manifest(project_dir, manifest_path)
+    if isinstance(data, dict) and data.get("hook"):
+        return sanitize_filename(str(data["hook"]))
     return sanitize_filename(project_dir.name)
 
 
-def run(project_dir, output=None, bg=None, bgm=None, gap=0.35, debug=None, hook_name=None):
+def run(
+    project_dir,
+    output=None,
+    bg=None,
+    bgm=None,
+    gap=0.35,
+    debug=None,
+    hook_name=None,
+    broll=None,
+    broll_duration=None,
+):
     if debug is None:
         debug = config.DEBUG
 
@@ -165,6 +224,12 @@ def run(project_dir, output=None, bg=None, bgm=None, gap=0.35, debug=None, hook_
         project_dir = source_path.parent
     else:
         project_dir = source_path
+
+    manifest_data = _read_manifest(project_dir, manifest_path)
+    if broll is None:
+        broll = manifest_data.get("broll")
+    if broll_duration is None:
+        broll_duration = manifest_data.get("broll_duration", 5.0)
 
     narration = project_dir / "narration.wav"
 
@@ -179,9 +244,10 @@ def run(project_dir, output=None, bg=None, bgm=None, gap=0.35, debug=None, hook_
 
     cmd = ["ffmpeg", "-y"]
     bg_path = _resolve_bg(bg, project_dir)
+    broll_path = _resolve_broll(broll, project_dir)
 
     if bg_path is not None:
-        if bg_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}:
+        if bg_path.suffix.lower() in IMAGE_EXTENSIONS:
             cmd += ["-loop", "1", "-framerate", str(config.FPS), "-i", str(bg_path)]
         else:
             cmd += ["-stream_loop", "-1", "-i", str(bg_path)]
@@ -189,9 +255,9 @@ def run(project_dir, output=None, bg=None, bgm=None, gap=0.35, debug=None, hook_
             f"[0:v]scale={config.WIDTH}:{config.HEIGHT}:force_original_aspect_ratio=increase,"
             f"crop={config.WIDTH}:{config.HEIGHT},"
             f"eq=brightness=-0.15,"
-            f"fps={config.FPS},"
             f"trim=duration={total_duration},"
-            f"setpts=PTS-STARTPTS[vout]"
+            f"setpts=PTS-STARTPTS,"
+            f"fps={config.FPS}[bg_stream]"
         )
     else:
         cmd += [
@@ -199,14 +265,37 @@ def run(project_dir, output=None, bg=None, bgm=None, gap=0.35, debug=None, hook_
             "-i", f"color=c=0x0b0f19:s={config.WIDTH}x{config.HEIGHT}:r={config.FPS}:d={total_duration}",
         ]
         bg_filter = (
-            f"[0:v]fps={config.FPS},"
-            f"trim=duration={total_duration},"
-            f"setpts=PTS-STARTPTS[vout]"
+            f"[0:v]trim=duration={total_duration},"
+            f"setpts=PTS-STARTPTS,"
+            f"fps={config.FPS}[bg_stream]"
         )
 
+    filter_parts = [bg_filter]
+    effective_broll_dur = min(max(float(broll_duration), 0.0), total_duration)
+
+    if broll_path is not None and effective_broll_dur > 0:
+        broll_input_idx = 1
+        cmd += _broll_input_args(broll_path, project_dir)
+
+        filter_parts.append(
+            f"[{broll_input_idx}:v]scale={config.WIDTH}:{config.HEIGHT}:force_original_aspect_ratio=decrease,"
+            f"format=rgba,"
+            f"trim=duration={effective_broll_dur},"
+            f"setpts=PTS-STARTPTS,"
+            f"fps={config.FPS}[broll_stream]"
+        )
+        filter_parts.append(
+            f"[bg_stream][broll_stream]overlay=(W-w)/2:(H-h)/2:"
+            f"enable='between(t,0,{effective_broll_dur:.3f})':eof_action=pass[vout]"
+        )
+        video_map = "[vout]"
+        log("INFO", f"B-roll enabled: {broll_path} for {effective_broll_dur:.3f}s")
+    else:
+        video_map = "[bg_stream]"
+
     cmd += [
-        "-filter_complex", bg_filter,
-        "-map", "[vout]",
+        "-filter_complex", ";".join(filter_parts),
+        "-map", video_map,
         "-t", str(total_duration),
         "-c:v", "libx264",
         "-preset", "veryfast",
@@ -225,7 +314,11 @@ def run(project_dir, output=None, bg=None, bgm=None, gap=0.35, debug=None, hook_
     if bgm_path is not None:
         log("INFO", f"Using BGM: {bgm_path}")
 
-    resolved_hook = sanitize_filename(hook_name) if hook_name else _read_hook(project_dir, manifest_path)
+    resolved_hook = (
+        sanitize_filename(hook_name)
+        if hook_name
+        else _read_hook(project_dir, manifest_path, manifest_data)
+    )
 
     if output:
         final_output = Path(output).resolve()
