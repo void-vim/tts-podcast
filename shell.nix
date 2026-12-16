@@ -1,3 +1,4 @@
+
 { pkgs ? import <nixpkgs> {} }:
 
 pkgs.mkShell {
@@ -26,15 +27,15 @@ pkgs.mkShell {
 
     # CPU-only PyTorch
     uv pip install --python .venv/bin/python \
-      torch torchaudio \
+      torch \
       --index-url https://download.pytorch.org/whl/cpu
 
-    # Chatterbox Turbo dependencies
+    # Pocket TTS
     uv pip install --python .venv/bin/python \
-      chatterbox-tts soundfile huggingface_hub
+      pocket-tts scipy soundfile
 
     echo ""
-    echo "Chatterbox Turbo environment ready."
+    echo "Pocket TTS environment ready."
     echo "cmd: python -m s2v"
     echo ""
   '';
